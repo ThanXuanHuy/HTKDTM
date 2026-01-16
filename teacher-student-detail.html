@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <title>Chi tiết sinh viên</title>
+</head>
+<body>
+
+<h1>Chi tiết sinh viên</h1>
+<div id="info">Đang tải...</div>
+
+<script>
+// Lấy id từ URL
+const params = new URLSearchParams(window.location.search);
+const studentId = params.get("id");
+
+if(!studentId){
+  document.getElementById("info").textContent = "Không có mã sinh viên";
+}else{
+  loadStudent(studentId);
+}
+
+async function loadStudent(id){
+  const r = await fetch("/api/students",{ credentials:"include" });
+  const d = await r.json();
+
+  const st = (d.students || []).find(s => s.id === id);
+  if(!st){
+    document.getElementById("info").textContent = "Không tìm thấy sinh viên";
+    return;
+  }
+
+  document.getElementById("info").innerHTML = `
+    <p><b>Mã SV:</b> ${st.id}</p>
+    <p><b>Họ tên:</b> ${st.name}</p>
+    <p><b>Email:</b> ${st.email}</p>
+    <br>
+    <a href="teacher-students.html">⬅ Quay lại</a>
+  `;
+}
+</script>
+
+</body>
+</html>

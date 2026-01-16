@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Kiểm tra năng lực</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <header class="topnav">
+    <div class="topnav__left">
+      <div class="menu-dd" id="menuDD">
+        <button class="icon-btn" id="btnMenu" aria-label="Menu">
+          <span class="hamburger"></span>
+        </button>
+
+        <div class="menu-dd__panel" id="menuPanel">
+          <a class="menu-item" href="home-student.html">Trang chủ</a>
+          <a class="menu-item" href="student-profile.html">Thông tin cá nhân</a>
+          <a class="menu-item" href="student-analytics.html">Phân tích học tập</a>
+          <a class="menu-item" href="student-topics.html">Chủ đề học tập</a>
+        </div>
+      </div>
+
+      <div class="brand">
+        <span class="brand__logo">Smart Learning Systems</span>
+      </div>
+    </div>
+
+    <div class="topnav__right">
+      <span class="user-chip" id="userChip">...</span>
+      <button class="btn btn-outline" id="btnLogout">Đăng xuất</button>
+    </div>
+  </header>
+
+  <!-- BODY -->
+  <main class="ability-page">
+    <div class="ability-card">
+      <div class="ability-title">🧠 Bài kiểm tra năng lực</div>
+
+      <div class="ability-form">
+        <label class="ability-label" for="track">Ngành / định hướng</label>
+        <select class="ability-select" id="track">
+          <option value="se">Kỹ sư phần mềm</option>
+          <option value="data">Khoa học dữ liệu</option>
+          <option value="web">Web Developer</option>
+          <option value="mobile">Mobile Developer</option>
+        </select>
+
+        <label class="ability-label" for="level">Mức độ</label>
+        <select class="ability-select" id="level">
+          <option value="beginner">Mới bắt đầu</option>
+          <option value="basic">Làm quen cơ bản</option>
+          <option value="intermediate">Trung bình</option>
+          <option value="advanced">Nâng cao</option>
+        </select>
+
+        <div class="ability-actions">
+          <button class="btn btn-primary ability-btn" id="btnConfirm">Xác nhận</button>
+          <a class="btn btn-outline ability-btn" href="home-student.html" id="btnHome">Trang chủ</a>
+        </div>
+
+        <div class="msg" id="msg"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const userChip = document.getElementById("userChip");
+    const msg = document.getElementById("msg");
+
+    function setMsg(text, type="info"){
+      msg.textContent = text || "";
+      msg.className = "msg " + (type==="ok" ? "ok" : type==="error" ? "error" : "");
+    }
+
+    // Auth
+    async function loadMe(){
+      try{
+        const res = await fetch("/api/me", { credentials: "include" });
+        const data = await res.json();
+
+        if(!data.ok){
+          location.href = "student-login.html";
+          return;
+        }
+        if(data.user.role !== "student"){
+          location.href = "home-teacher.html";
+          return;
+        }
+
+        userChip.textContent = data.user.name || data.user.email;
+      }catch(e){
+        setMsg("Không kết nối được server.", "error");
+      }
+    }
+
+    // Logout
+    document.getElementById("btnLogout").addEventListener("click", async ()=>{
+      try{ await fetch("/api/logout", { method:"POST", credentials:"include" }); }catch(e){}
+      location.href = "index.html";
+    });
+
+    // Confirm -> chuyển sang trang làm bài
+    document.getElementById("btnConfirm").addEventListener("click", ()=>{
+      const track = document.getElementById("track").value;
+      const level = document.getElementById("level").value;
+
+      // bạn tạo trang này ở bước sau
+      location.href = `student-ability-quiz.html?track=${encodeURIComponent(track)}&level=${encodeURIComponent(level)}`;
+    });
+
+    // Dropdown menu (hover + click)
+    const menuDD = document.getElementById("menuDD");
+    const btnMenu = document.getElementById("btnMenu");
+
+    btnMenu.addEventListener("click", (e)=>{
+      e.stopPropagation();
+      menuDD.classList.toggle("open");
+    });
+
+    document.addEventListener("click", ()=>{
+      menuDD.classList.remove("open");
+    });
+
+    document.querySelectorAll("#menuPanel a").forEach(a=>{
+      a.addEventListener("click", ()=> menuDD.classList.remove("open"));
+    });
+
+    loadMe();
+  </script>
+
+</body>
+</html>

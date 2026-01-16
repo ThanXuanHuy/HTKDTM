@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Quản lý chủ đề</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <style>
+    /* Nếu style.css của bạn chưa có, block này giúp đẹp tối thiểu */
+    .container{max-width:1100px;margin:0 auto;padding:24px;}
+    .msg{margin:12px 0;padding:10px 12px;border-radius:12px;border:1px solid #e5e7eb;background:#fff;color:#0f172a;display:none;}
+    .msg.ok{display:block;border-color:#bbf7d0;background:#f0fdf4;}
+    .msg.error{display:block;border-color:#fecaca;background:#fef2f2;}
+    .panel{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:16px;}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+    .row .full{grid-column:1/-1;}
+    label{display:block;font-weight:600;margin-bottom:6px;}
+    input, select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid #e5e7eb;outline:none;}
+    input:focus, select:focus{border-color:#93c5fd;}
+    .actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;}
+    .btn{padding:10px 14px;border-radius:12px;border:1px solid #e5e7eb;background:#fff;cursor:pointer;}
+    .btn-primary{background:#2e9ad6;color:#fff;border-color:#2e9ad6;}
+    .btn-outline{background:#fff;}
+    .btn-sm{padding:8px 10px;border-radius:10px;font-size:14px;}
+    .topics-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px;}
+    @media (max-width: 900px){.topics-grid{grid-template-columns:repeat(2,1fr);}}
+    @media (max-width: 600px){.topics-grid{grid-template-columns:1fr;}}
+    .topic-card{border:1px solid #e5e7eb;border-radius:16px;padding:14px;background:#fff;}
+    .topic-card__title{font-weight:800;font-size:16px;margin-bottom:8px;}
+    .topic-card__desc{color:#64748b;font-size:14px;margin-bottom:10px;min-height:38px;}
+    .topic-card__meta{font-size:14px;color:#0f172a;margin-bottom:12px;}
+    .topic-card__actions{display:flex;gap:10px;justify-content:flex-end;}
+    .topic-empty{padding:18px;border:1px dashed #e5e7eb;border-radius:16px;color:#64748b;background:#fff;margin-top:18px;}
+  </style>
+</head>
+<body>
+
+  <!-- TOP BAR (bạn có thể thay bằng topbar của bạn nếu đã có) -->
+  <header class="topnav">
+  <div class="topnav__left">
+    <div class="menu-dd" id="menuDD">
+        <button class="icon-btn" id="btnMenu" aria-label="Menu">
+        <span class="hamburger"></span>
+        </button>
+
+        <div class="menu-dd__panel">
+            <a class="menu-item" href="home-teacher.html">Trang chủ</a>
+            <a class="menu-item" href="teacher-students.html">Quản lý sinh viên</a>
+            <a class="menu-item" href="teacher-statistics.html">Thống kê</a>
+        </div>
+    </div>
+
+  <span class="brand__logo">Smart Learning Systems</span>
+    </div>
+
+
+  <div class="topnav__right">
+    <span class="user-chip" id="userChip">...</span>
+    <button class="btn btn-outline" id="btnLogout">Đăng xuất</button>
+  </div>
+</header>
+  <section class="container">
+    <h1 style="margin:0 0 6px 0;">Quản lý chủ đề</h1>
+    <div style="color:#64748b;margin-bottom:12px;">
+      Thêm / xoá chủ đề. Chủ đề mới sẽ tự động hiển thị bên sinh viên (student).
+    </div>
+
+    <div class="msg" id="msg"></div>
+
+    <!-- FORM THÊM CHỦ ĐỀ -->
+    <div class="panel">
+      <div class="row">
+        <div>
+          <label>Topic ID (không bắt buộc)</label>
+          <input id="tId" placeholder="vd: oop, db, web..." />
+          <div style="font-size:12px;color:#64748b;margin-top:6px;">
+            Nếu để trống, hệ thống sẽ tự tạo từ Tên chủ đề.
+          </div>
+        </div>
+
+        <div>
+          <label>Cấp độ</label>
+          <select id="tLevel">
+            <option value="beginner">Mới bắt đầu</option>
+            <option value="basic">Làm quen Cơ bản</option>
+            <option value="intermediate">Trung bình</option>
+            <option value="advanced">Nâng cao</option>
+          </select>
+        </div>
+
+        <div class="full">
+          <label>Tên chủ đề *</label>
+          <input id="tName" placeholder="Nhập tên chủ đề..." />
+        </div>
+
+        <div class="full">
+          <label>Mô tả</label>
+          <input id="tDesc" placeholder="Mô tả ngắn..." />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="btnAdd">+ Thêm chủ đề</button>
+        <button class="btn btn-outline" id="btnReload">Tải lại</button>
+      </div>
+    </div>
+
+    <!-- GRID CARD -->
+    <div class="topics-grid" id="grid"></div>
+  </section>
+
+<script>
+  const userChip = document.getElementById("userChip");
+  const msgBox   = document.getElementById("msg");
+  const grid     = document.getElementById("grid");
+
+  const tId    = document.getElementById("tId");
+  const tName  = document.getElementById("tName");
+  const tDesc  = document.getElementById("tDesc");
+  const tLevel = document.getElementById("tLevel");
+
+  let TOPICS = [];
+
+  function showMsg(text, type="info"){
+    if(!text){
+      msgBox.style.display = "none";
+      msgBox.textContent = "";
+      msgBox.className = "msg";
+      return;
+    }
+    msgBox.style.display = "block";
+    msgBox.textContent = text;
+    msgBox.className = "msg " + (type === "ok" ? "ok" : type === "error" ? "error" : "");
+  }
+
+  function levelText(lv){
+    if(lv==="beginner") return "Mới bắt đầu";
+    if(lv==="basic") return "Cơ bản";
+    if(lv==="intermediate") return "Trung bình";
+    if(lv==="advanced") return "Nâng cao";
+    return "—";
+  }
+
+  function escapeHtml(s){
+    return String(s ?? "")
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;");
+  }
+
+  function renderTopics(){
+    if(!TOPICS || TOPICS.length === 0){
+      grid.innerHTML = `<div class="topic-empty">Chưa có chủ đề nào.</div>`;
+      return;
+    }
+
+    grid.innerHTML = TOPICS.map(t => `
+      <article class="topic-card" data-id="${escapeHtml(t.id)}">
+        <div class="topic-card__title">${escapeHtml(t.name)}</div>
+        <div class="topic-card__desc">Mô tả: ${escapeHtml(t.desc || "—")}</div>
+        <div class="topic-card__meta">Cấp độ: <b>${escapeHtml(levelText(t.level))}</b></div>
+
+        <div class="topic-card__actions">
+          <button class="btn btn-outline btn-sm" data-action="delete">Xoá</button>
+        </div>
+      </article>
+    `).join("");
+  }
+
+  // ===== AUTH: kiểm tra đăng nhập teacher =====
+  async function loadMe(){
+    try{
+      const res = await fetch("/api/me", { credentials:"include" });
+      const data = await res.json();
+
+      if(!data.ok){
+        location.href = "teacher-login.html";
+        return false;
+      }
+      if(data.user.role !== "teacher"){
+        // Nếu lỡ vào nhầm trang
+        location.href = "home-student.html";
+        return false;
+      }
+
+      userChip.textContent = data.user.name || data.user.email;
+      return true;
+    }catch(e){
+      showMsg("Không kết nối được server (/api/me).", "error");
+      return false;
+    }
+  }
+
+  // ===== LOAD TOPICS =====
+  async function loadTopics(){
+    showMsg(""); // clear
+    try{
+      const res = await fetch("/api/teacher/topics", { credentials:"include" });
+      const data = await res.json();
+
+      if(!data.ok){
+        showMsg(data.msg || "Không tải được danh sách chủ đề.", "error");
+        return;
+      }
+
+      TOPICS = Array.isArray(data.topics) ? data.topics : [];
+      renderTopics();
+    }catch(e){
+      showMsg("Không kết nối được server để lấy chủ đề.", "error");
+    }
+  }
+
+  // ===== ADD TOPIC =====
+  async function addTopic(){
+    showMsg(""); // clear
+    const payload = {
+      id: tId.value.trim(),
+      name: tName.value.trim(),
+      desc: tDesc.value.trim(),
+      level: tLevel.value
+    };
+
+    if(!payload.name){
+      showMsg("Vui lòng nhập Tên chủ đề.", "error");
+      return;
+    }
+
+    try{
+      const res = await fetch("/api/teacher/topics", {
+        method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        credentials:"include",
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if(!data.ok){
+        showMsg(data.msg || "Thêm chủ đề thất bại.", "error");
+        return;
+      }
+
+      showMsg("✅ Đã thêm chủ đề!", "ok");
+      tId.value = "";
+      tName.value = "";
+      tDesc.value = "";
+      tLevel.value = "beginner";
+
+      await loadTopics();
+    }catch(e){
+      showMsg("Không kết nối được server để thêm chủ đề.", "error");
+    }
+  }
+
+  // ===== DELETE TOPIC =====
+  async function deleteTopic(id){
+    if(!id) return;
+    if(!confirm("Bạn chắc chắn muốn xoá chủ đề này?")) return;
+
+    showMsg("");
+    try{
+      const res = await fetch("/api/teacher/topics/" + encodeURIComponent(id), {
+        method:"DELETE",
+        credentials:"include"
+      });
+      const data = await res.json();
+
+      if(!data.ok){
+        showMsg(data.msg || "Xoá thất bại.", "error");
+        return;
+      }
+
+      showMsg("✅ Đã xoá chủ đề.", "ok");
+      await loadTopics();
+    }catch(e){
+      showMsg("Không kết nối được server để xoá.", "error");
+    }
+  }
+
+  // ===== EVENTS =====
+  document.getElementById("btnAdd").addEventListener("click", addTopic);
+  document.getElementById("btnReload").addEventListener("click", loadTopics);
+
+  grid.addEventListener("click", (e)=>{
+    const btn = e.target.closest("button[data-action]");
+    if(!btn) return;
+
+    const card = e.target.closest(".topic-card");
+    const id = card?.dataset?.id;
+    if(btn.dataset.action === "delete") deleteTopic(id);
+  });
+
+  document.getElementById("btnLogout").addEventListener("click", async ()=>{
+    try{ await fetch("/api/logout", { method:"POST", credentials:"include" }); }catch(e){}
+    location.href = "index.html";
+  });
+
+  // ===== INIT =====
+  (async ()=>{
+    const ok = await loadMe();
+    if(ok) loadTopics();
+  })();
+</script>
+
+</body>
+</html>

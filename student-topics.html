@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Chủ đề học tập</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+
+  <!-- TOP BAR (label tabs) -->
+  <!-- TOP BAR -->
+  <header class="topnav">
+    <div class="topnav__left">
+      <div class="menu-dd" id="menuDD">
+      <button class="icon-btn" id="btnMenu" aria-label="Menu">
+        <span class="hamburger"></span>
+      </button>
+
+      <div class="menu-dd__panel" id="menuPanel">
+        <a class="menu-item" href="home-student.html">Trang chủ</a>
+        <a class="menu-item" href="student-profile.html">Thông tin cá nhân</a>
+        <a class="menu-item" href="student-analytics.html">Phân tích học tập</a>
+        <a class="menu-item" href="student-ability-test.html">Kiểm tra năng lực</a>
+      </div>
+    </div>
+      <div class="brand">
+        <span class="brand__logo">Smart Learning Systems</span>
+      </div>
+    </div>
+
+    <div class="topnav__right">
+      <span class="user-chip" id="userChip">...</span>
+      <button class="btn btn-outline" id="btnLogout">Đăng xuất</button>
+    </div>
+  </header>
+
+  <!-- PAGE HEADER -->
+  <section class="topics-head">
+    <div class="container">
+      <div class="topics-head__row">
+        <div>
+          <h1 class="topics-title">CHỦ ĐỀ HỌC TẬP</h1>
+          <div class="topics-sub">Tìm kiếm chủ đề, chọn môn để ôn tập hoặc làm bài kiểm tra.</div>
+        </div>
+      </div>
+
+      <!-- SEARCH + FILTER -->
+      <div class="topics-tools">
+        <div class="topics-search">
+          <span class="topics-search__icon">🔎</span>
+          <input id="q" class="topics-search__input" placeholder="Tìm kiếm chủ đề..." />
+        </div>
+
+        <select id="level" class="topics-select" aria-label="Chọn cấp độ">
+          <option value="">Tất cả cấp độ</option>
+          <option value="beginner">Mới bắt đầu</option>
+          <option value="basic">Làm quen cơ bản</option>
+          <option value="intermediate">Trung bình</option>
+          <option value="advanced">Nâng cao</option>
+        </select>
+      </div>
+
+      <div class="msg" id="msg"></div>
+    </div>
+  </section>
+
+  <!-- TOPICS GRID -->
+  <main class="container">
+    <div class="topics-grid" id="grid"></div>
+  </main>
+
+  <!-- Floating Chatbot -->
+  <div class="chatbot" id="chatbot">
+    <button class="chatbot__fab" id="chatFab" aria-label="Chatbot">💬</button>
+
+    <div class="chatbot__window" id="chatWin" aria-hidden="true">
+      <div class="chatbot__head">
+        <div class="chatbot__title">Trợ lý học tập</div>
+        <button class="chatbot__close" id="chatClose" aria-label="Đóng">✕</button>
+      </div>
+
+      <!-- ✅ thay link embed dify ở đây -->
+      <iframe
+        class="chatbot__frame"
+        src="https://YOUR_DIFY_EMBED_URL_HERE"
+        title="Dify Chatbot"
+        loading="lazy"
+        referrerpolicy="no-referrer"
+      ></iframe>
+    </div>
+  </div>
+
+  <script>
+    const userChip = document.getElementById("userChip");
+    const msg = document.getElementById("msg");
+    const grid = document.getElementById("grid");
+    const qEl = document.getElementById("q");
+    const levelEl = document.getElementById("level");
+
+    function setMsg(text, type="info"){
+      msg.textContent = text || "";
+      msg.className = "msg " + (type==="ok" ? "ok" : type==="error" ? "error" : "");
+    }
+
+    // ====== AUTH ======
+    async function loadMe(){
+      try{
+        const res = await fetch("/api/me", { credentials: "include" });
+        const data = await res.json();
+
+        if(!data.ok){
+          location.href = "student-login.html";
+          return;
+        }
+        if(data.user.role !== "student"){
+          location.href = "home-teacher.html";
+          return;
+        }
+
+        userChip.textContent = data.user.name || data.user.email;
+      }catch(e){
+        setMsg("Không kết nối được server.", "error");
+      }
+    }
+
+    document.getElementById("btnLogout").addEventListener("click", async ()=>{
+      try{ await fetch("/api/logout", { method:"POST", credentials:"include" }); }catch(e){}
+      location.href = "index.html";
+    });
+
+    // ====== DATA (demo local topics) ======
+    // Nếu bạn muốn lấy từ server -> dùng /api/topics (bạn đã viết)
+    let TOPICS = [];
+
+    function levelText(lv){
+      if(lv==="beginner") return "Mới bắt đầu";
+      if(lv==="basic") return "Làm quen cơ bản";
+      if(lv==="intermediate") return "Trung bình";
+      if(lv==="advanced") return "Nâng cao";
+      return "—";
+    }
+    async function loadTopics(){
+      try{
+        const res = await fetch("/api/topics", { credentials: "include" });
+        const data = await res.json();
+
+        if(!data.ok){
+          setMsg(data.msg || "Không tải được danh sách chủ đề.", "error");
+          return;
+        }
+
+        TOPICS = Array.isArray(data.topics) ? data.topics : [];
+        render();
+      }catch(e){
+        setMsg("Không kết nối được server để lấy chủ đề.", "error");
+      }
+    }
+    function render(){
+      const q = (qEl.value || "").trim().toLowerCase();
+      const lv = levelEl.value;
+
+      const items = TOPICS.filter(t=>{
+        const okQ = !q || t.name.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q);
+        const okL = !lv || t.level === lv;
+        return okQ && okL;
+      });
+
+      grid.innerHTML = items.map(t=>`
+        <article class="topic-card" data-id="${t.id}">
+          <div class="topic-card__title">${t.name}</div>
+          <div class="topic-card__desc">Mô tả: ${t.desc}</div>
+          <div class="topic-card__meta">Cấp độ: <b>${levelText(t.level)}</b></div>
+
+          <div class="topic-card__actions">
+            <button class="btn btn-primary btn-sm" data-action="review">Bài tập</button>
+            <button class="btn btn-outline btn-sm" data-action="test">Kiểm tra</button>
+            <button class="btn btn-outline btn-sm" data-action="detail">Chi tiết</button>
+          </div>
+        </article>
+      `).join("");
+
+      if(items.length === 0){
+        grid.innerHTML = `<div class="topic-empty">Không tìm thấy chủ đề phù hợp.</div>`;
+      }
+    }
+
+    qEl.addEventListener("input", render);
+    levelEl.addEventListener("change", render);
+
+    // click actions 
+    grid.addEventListener("click", async (e)=>{
+      const btn = e.target.closest("button[data-action]");
+      if(!btn) return;
+
+      const card = e.target.closest(".topic-card");
+      const topicId = card?.dataset?.id;
+      const action = btn.dataset.action;
+
+      if(action === "detail"){
+        location.href = `topic-detail.html?topic=${encodeURIComponent(topicId)}`;
+        return;
+      }
+
+      // ✅ Bài tập / Kiểm tra → vào luôn Kiểm tra năng lực
+      if(action === "review" || action === "test"){
+        location.href = "student-ability-test.html";
+        return;
+      }
+    });
+
+    // ===== Chatbot toggle =====
+    const chatFab = document.getElementById("chatFab");
+    const chatWin = document.getElementById("chatWin");
+    const chatClose = document.getElementById("chatClose");
+
+    function openChat(){
+      chatWin.classList.add("open");
+      chatWin.setAttribute("aria-hidden", "false");
+    }
+    function closeChat(){
+      chatWin.classList.remove("open");
+      chatWin.setAttribute("aria-hidden", "true");
+    }
+
+    chatFab.addEventListener("click", ()=>{
+      if(chatWin.classList.contains("open")) closeChat();
+      else openChat();
+    });
+    chatClose.addEventListener("click", closeChat);
+
+    document.addEventListener("click", (e)=>{
+      const wrap = document.getElementById("chatbot");
+      if(!wrap.contains(e.target)) closeChat();
+    });
+
+    // init
+    loadMe().then(loadTopics);
+  </script>
+</body>
+</html>

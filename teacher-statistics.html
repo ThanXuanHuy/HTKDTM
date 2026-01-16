@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Thống kê</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+
+  <style>
+    /* giữ phong cách giống các trang khác */
+    .container{max-width:1100px;margin:0 auto;padding:24px;}
+    .page-title{margin:0 0 10px 0;}
+    .muted{color:#64748b;}
+
+    /* tools giống kiểu search + dropdown */
+    .tools{
+      display:flex; gap:12px; align-items:center; flex-wrap:wrap;
+      margin:14px 0 14px;
+    }
+    .search{
+      flex:1;
+      min-width:260px;
+      display:flex; align-items:center; gap:8px;
+      border:1px solid #e5e7eb; border-radius:12px; padding:10px 12px;
+      background:#fff;
+    }
+    .search input{
+      border:none; outline:none; width:100%;
+      font-size:14px; background:transparent;
+    }
+    .select{
+      border:1px solid #e5e7eb; border-radius:12px;
+      padding:10px 12px; background:#fff;
+      outline:none;
+      min-width:180px;
+    }
+
+    /* cards thống kê */
+    .stat-grid{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:14px;
+      margin-top:8px;
+    }
+    @media (max-width: 1000px){ .stat-grid{grid-template-columns:repeat(2,1fr);} }
+    @media (max-width: 520px){ .stat-grid{grid-template-columns:1fr;} }
+
+    .stat-card{
+      background:#fff;
+      border:1px solid #e5e7eb;
+      border-radius:16px;
+      padding:14px;
+    }
+    .stat-label{font-size:13px;color:#64748b;}
+    .stat-value{font-size:26px;font-weight:800;margin-top:6px;}
+    .pill{
+      display:inline-block;
+      padding:4px 10px;
+      border:1px solid #e5e7eb;
+      border-radius:999px;
+      font-size:12px;
+      background:#fff;
+      margin-top:10px;
+      color:#0f172a;
+    }
+    .pill.warn{border-color:#fcd34d;background:#fffbeb;}
+    .pill.bad{border-color:#fecaca;background:#fef2f2;}
+    .pill.good{border-color:#bbf7d0;background:#f0fdf4;}
+
+    /* bảng giống list */
+    .panel{
+      margin-top:16px;
+      background:#fff;
+      border:1px solid #e5e7eb;
+      border-radius:16px;
+      overflow:hidden;
+    }
+    .panel-head{
+      padding:12px 14px;
+      border-bottom:1px solid #e5e7eb;
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px; flex-wrap:wrap;
+    }
+    .panel-title{font-weight:800;}
+    table{
+      width:100%;
+      border-collapse:collapse;
+    }
+    th, td{
+      padding:12px 14px;
+      border-bottom:1px solid #e5e7eb;
+      text-align:left;
+      font-size:14px;
+    }
+    th{background:#fafafa; font-weight:700;}
+    tr:hover td{background:#fcfcfd;}
+
+    .msg{
+      margin:12px 0;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid #e5e7eb;
+      background:#fff;
+      color:#0f172a;
+      display:none;
+    }
+    .msg.ok{display:block;border-color:#bbf7d0;background:#f0fdf4;}
+    .msg.error{display:block;border-color:#fecaca;background:#fef2f2;}
+  </style>
+</head>
+
+<body>
+
+<!-- TOP BAR -->
+<header class="topnav">
+  <div class="topnav__left">
+    <div class="menu-dd" id="menuDD">
+      <button class="icon-btn" id="btnMenu" aria-label="Menu">
+        <span class="hamburger"></span>
+      </button>
+
+      <div class="menu-dd__panel">
+        <a class="menu-item" href="home-teacher.html">Trang chủ</a>
+        <a class="menu-item" href="teacher-students.html">Quản lý sinh viên</a>
+        <a class="menu-item" href="teacher-topics.html">Quản lý chủ đề</a>
+      </div>
+    </div>
+
+    <span class="brand__logo">Smart Learning Systems</span>
+  </div>
+
+  <div class="topnav__right">
+    <span class="user-chip" id="userChip">...</span>
+    <button class="btn btn-outline" id="btnLogout">Đăng xuất</button>
+  </div>
+</header>
+
+<main class="container">
+  <h1 class="page-title">Thống kê sinh viên</h1>
+  <div class="muted">Tổng hợp tiến độ theo kết quả kiểm tra năng lực (abilityTests).</div>
+
+  <div class="msg" id="msg"></div>
+
+  <!-- tools giống giao diện list -->
+  <div class="tools">
+    <div class="search">
+      <span>🔎</span>
+      <input id="q" placeholder="Tìm kiếm sinh viên..." />
+    </div>
+
+    <select id="filterTrack" class="select">
+      <option value="">Tất cả mục tiêu</option>
+      <option value="se">Kỹ sư phần mềm</option>
+      <option value="data">Khoa học dữ liệu</option>
+      <option value="web">Web Developer</option>
+      <option value="mobile">Mobile Developer</option>
+    </select>
+
+    <select id="filterLevel" class="select">
+      <option value="">Tất cả cấp độ</option>
+      <option value="beginner">Mới bắt đầu</option>
+      <option value="basic">Làm quen cơ bản</option>
+      <option value="intermediate">Trung bình</option>
+      <option value="advanced">Nâng cao</option>
+    </select>
+  </div>
+
+  <!-- cards -->
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-label">Tổng sinh viên</div>
+      <div class="stat-value" id="sTotal">0</div>
+      <span class="pill">Tất cả</span>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Chưa cập nhật</div>
+      <div class="stat-value" id="sNone">0</div>
+      <span class="pill">Chưa làm bài</span>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Có cảnh báo</div>
+      <div class="stat-value" id="sAlerts">0</div>
+      <span class="pill warn">Cần theo dõi</span>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Progress giỏi</div>
+      <div class="stat-value" id="sGood">0</div>
+      <span class="pill good">>= 80%</span>
+    </div>
+  </div>
+
+  <!-- BẢNG THỐNG KÊ CHI TIẾT -->
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title">Danh sách thống kê</div>
+      <div class="muted" id="subText">—</div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Mã SV</th>
+          <th>Tên</th>
+          <th>Track gần nhất</th>
+          <th>Level gần nhất</th>
+          <th>Progress</th>
+          <th>Alerts</th>
+          <th>Hành động</th>
+        </tr>
+      </thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+  const userChip = document.getElementById("userChip");
+  const msgBox = document.getElementById("msg");
+
+  const qEl = document.getElementById("q");
+  const filterTrack = document.getElementById("filterTrack");
+  const filterLevel = document.getElementById("filterLevel");
+
+  const sTotal = document.getElementById("sTotal");
+  const sNone = document.getElementById("sNone");
+  const sAlerts = document.getElementById("sAlerts");
+  const sGood = document.getElementById("sGood");
+  const subText = document.getElementById("subText");
+
+  const tb = document.getElementById("tb");
+
+  function showMsg(text, type="info"){
+    if(!text){
+      msgBox.style.display = "none";
+      msgBox.textContent = "";
+      msgBox.className = "msg";
+      return;
+    }
+    msgBox.style.display = "block";
+    msgBox.textContent = text;
+    msgBox.className = "msg " + (type==="ok" ? "ok" : type==="error" ? "error" : "");
+  }
+
+  function trackLabel(t){
+    if(t==="se") return "Kỹ sư phần mềm";
+    if(t==="data") return "Khoa học dữ liệu";
+    if(t==="web") return "Web Developer";
+    if(t==="mobile") return "Mobile Developer";
+    return t || "—";
+  }
+  function levelLabel(lv){
+    if(lv==="beginner") return "Mới bắt đầu";
+    if(lv==="basic") return "Làm quen cơ bản";
+    if(lv==="intermediate") return "Trung bình";
+    if(lv==="advanced") return "Nâng cao";
+    return "—";
+  }
+
+  // Progress giống logic list:
+  // - Chưa cập nhật: chưa có abilityTests
+  // - Kém: < 50%
+  // - Trung bình: 50..79%
+  // - Giỏi: >= 80%
+  function progressLabel(avg){
+    if(avg === null) return "Chưa cập nhật";
+    if(avg < 50) return "Kém";
+    if(avg < 80) return "Trung bình";
+    return "Giỏi";
+  }
+
+  function hasAlert(avg){
+    // alerts = Có nếu < 80 (kém + trung bình)
+    if(avg === null) return false;
+    return avg < 80;
+  }
+
+  function escapeHtml(s){
+    return String(s ?? "")
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;");
+  }
+
+  // ===== AUTH teacher =====
+  async function loadMe(){
+    const res = await fetch("/api/me", { credentials:"include" });
+    const data = await res.json();
+
+    if(!data.ok){
+      location.href = "teacher-login.html";
+      return false;
+    }
+    if(data.user.role !== "teacher"){
+      location.href = "home-student.html";
+      return false;
+    }
+    userChip.textContent = data.user.name || data.user.email;
+    return true;
+  }
+
+  // ===== DATA =====
+  let ALL_ROWS = []; // rows đã gộp students + progress
+
+  async function loadData(){
+    showMsg("");
+
+    // 1) students
+    const r1 = await fetch("/api/students", { credentials:"include" });
+    const d1 = await r1.json();
+    if(!d1.ok){
+      showMsg("Không lấy được danh sách sinh viên (/api/students).", "error");
+      return;
+    }
+
+    // 2) progress.json (abilityTests lưu ở đây)
+    // vì server static trỏ ROOT => file nằm ở /server/data/progress.json
+    let prog = { students: [] };
+    try{
+      const r2 = await fetch("/server/data/progress.json", { cache:"no-store" });
+      prog = await r2.json();
+    }catch(e){
+      // vẫn hiển thị danh sách nhưng progress sẽ "chưa cập nhật"
+      prog = { students: [] };
+    }
+
+    const progMap = new Map((prog.students||[]).map(x => [x.userId, x]));
+
+    // gộp
+    ALL_ROWS = d1.students.map(st => {
+      const p = progMap.get(st.id);
+      const tests = Array.isArray(p?.abilityTests) ? p.abilityTests : [];
+
+      if(tests.length === 0){
+        return {
+          id: st.id,
+          name: st.name,
+          email: st.email, 
+          latestTrack: "",
+          latestLevel: "",
+          avgPercent: null
+        };
+      }
+
+      // latest
+      const latest = [...tests].sort((a,b)=> (Date.parse(b.at||"")||0) - (Date.parse(a.at||"")||0))[0];
+      const latestTrack = latest?.track || "";
+      const latestLevel = latest?.level || "";
+
+      // avg
+      const avg = tests.reduce((s,t)=> s + (Number(t.percent)||0), 0) / tests.length;
+
+      return {
+        id: st.id,
+        name: st.name,
+        email: st.email,
+        latestTrack,
+        latestLevel,
+        avgPercent: Math.round(avg)
+      };
+    });
+
+    render();
+  }
+
+  function render(){
+    const q = (qEl.value || "").trim().toLowerCase();
+    const ft = filterTrack.value;
+    const fl = filterLevel.value;
+
+    const rows = ALL_ROWS.filter(r => {
+      const okQ = !q || r.id.toLowerCase().includes(q) || (r.name||"").toLowerCase().includes(q);
+      const okT = !ft || r.latestTrack === ft;
+      const okL = !fl || r.latestLevel === fl;
+      return okQ && okT && okL;
+    });
+
+    // stats cards theo dữ liệu ĐANG LỌC
+    const total = rows.length;
+    let none = 0, alerts = 0, good = 0;
+
+    for(const r of rows){
+      if(r.avgPercent === null) none++;
+      else{
+        if(hasAlert(r.avgPercent)) alerts++;
+        if(r.avgPercent >= 80) good++;
+      }
+    }
+
+    sTotal.textContent = total;
+    sNone.textContent = none;
+    sAlerts.textContent = alerts;
+    sGood.textContent = good;
+
+    subText.textContent = `Đang hiển thị: ${total} sinh viên`;
+
+    // table
+    tb.innerHTML = rows.map(r => {
+      const avg = r.avgPercent;
+      const prog = progressLabel(avg);
+      const alert = hasAlert(avg) ? "Có" : "Không";
+      const canWarn = hasAlert(avg); // có cảnh báo thì mới cho bấm
+      const btnHtml = canWarn
+        ? `<button class="btn btn-primary btn-sm" data-action="warn" data-id="${escapeHtml(r.id)}">Gửi email cảnh báo</button>`
+        : `<span class="muted">—</span>`;
+
+      return `
+        <tr>
+          <td>${escapeHtml(r.id)}</td>
+          <td>${escapeHtml(r.name || "")}</td>
+          <td>${escapeHtml(trackLabel(r.latestTrack))}</td>
+          <td>${escapeHtml(levelLabel(r.latestLevel))}</td>
+          <td>${escapeHtml(prog)}${avg===null ? "" : ` (${avg}%)`}</td>
+          <td>${escapeHtml(alert)}</td>
+          <td>${btnHtml}</td>
+        </tr>
+      `;
+    }).join("");
+
+    if(rows.length === 0){
+      tb.innerHTML = `<tr><td colspan="7" class="muted">Không có dữ liệu phù hợp bộ lọc.</td></tr>`;
+    }
+  }
+    tb.addEventListener("click", async (e)=>{
+    const btn = e.target.closest("button[data-action='warn']");
+    if(!btn) return;
+
+    const studentId = btn.dataset.id;
+    const row = ALL_ROWS.find(x => x.id === studentId);
+    if(!row) return;
+
+    const reason = prompt(
+        `Nhập nội dung cảnh báo gửi cho ${row.name} (${row.email})`,
+        "Bạn cần cải thiện tiến độ học tập. Vui lòng làm lại bài kiểm tra và ôn tập thêm."
+    );
+    if(!reason) return;
+
+    btn.disabled = true;
+    btn.textContent = "Đang gửi...";
+
+    try{
+        const res = await fetch("/api/teacher/alert-email", {
+        method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        credentials:"include",
+        body: JSON.stringify({
+            studentId: row.id,
+            toEmail: row.email,
+            studentName: row.name,
+            reason
+        })
+        });
+        const data = await res.json();
+
+        if(!data.ok) showMsg(data.msg || "Gửi email thất bại.", "error");
+        else showMsg("✅ Đã gửi email cảnh báo!", "ok");
+    }catch(err){
+        showMsg("Không kết nối được server để gửi email.", "error");
+    }finally{
+        btn.disabled = false;
+        btn.textContent = "Gửi email cảnh báo";
+    }
+    });
+
+  // events filter
+  qEl.addEventListener("input", render);
+  filterTrack.addEventListener("change", render);
+  filterLevel.addEventListener("change", render);
+
+  // Logout
+  document.getElementById("btnLogout").addEventListener("click", async ()=>{
+    try{ await fetch("/api/logout", { method:"POST", credentials:"include" }); }catch(e){}
+    location.href = "index.html";
+  });
+
+  // init
+  (async ()=>{
+    const ok = await loadMe();
+    if(ok) loadData();
+  })();
+</script>
+
+</body>
+</html>

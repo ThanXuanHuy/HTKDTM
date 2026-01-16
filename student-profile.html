@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Home - Sinh viên</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <style>
+  .superset-wrap{
+    height: calc(100vh - 56px); /* 56px đúng với topnav của bạn */
+  }
+  #supersetFrame{
+    width:100%;
+    height:100%;
+    border:0;
+  }
+</style>
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <header class="topnav">
+    <div class="topnav__left">
+      <div class="menu-dd" id="menuDD">
+      <button class="icon-btn" id="btnMenu" aria-label="Menu">
+        <span class="hamburger"></span>
+      </button>
+
+      <div class="menu-dd__panel" id="menuPanel">
+        <a class="menu-item" href="home-student.html">Trang chủ</a>
+        <a class="menu-item" href="student-analytics.html">Phân tích học tập</a>
+        <a class="menu-item" href="student-topics.html">Chủ đề học tập</a>
+        <a class="menu-item" href="student-ability-test.html">Kiểm tra năng lực</a>
+      </div>
+    </div>
+      <div class="brand">
+        <span class="brand__logo">Smart Learning Systems</span>
+      </div>
+    </div>
+
+    <div class="topnav__right">
+      <span class="user-chip" id="userChip">...</span>
+      <button class="btn btn-outline" id="btnLogout">Đăng xuất</button>
+    </div>
+  </header>
+  <main class="superset-wrap">
+    <iframe id="supersetFrame" src="" loading="lazy"></iframe>
+  </main>
+  <script>
+  const userChip = document.getElementById("userChip");
+  const aiSuggest = document.getElementById("aiSuggest");
+
+  function showSuggest(html){
+    aiSuggest.style.display = "block";
+    aiSuggest.innerHTML = html;
+  }
+
+  // 1) Check login + lấy user từ API
+  async function loadMe(){
+    try{
+      const res = await fetch("/api/me", { credentials: "include" });
+      const data = await res.json();
+
+      if(!data.ok){
+        location.href = "student-login.html";
+        return;
+      }
+      if(data.user.role !== "student"){
+        location.href = "teacher.html";
+        return;
+      }
+
+      userChip.textContent = data.user.name || data.user.email;
+       // ====== NHÚNG SUPERTSET Ở TRANG PROFILE ======
+      const dashboardId = 2; // <-- sửa theo dashboard của bạn
+      const userId = data.user.id; // hoặc data.user.msv nếu bạn lưu MSSV
+
+      // Link superset embed (standalone=1 để bỏ menu)
+      const supersetUrl =
+        "http://localhost:8088/superset/dashboard/p/YaBA9wBzrNV/";
+
+      // Nếu bạn có Native Filter theo user, bạn sẽ nối thêm tham số filter ở đây
+      // Ví dụ:
+      // const filterId = "NATIVE_FILTER_ID"; 
+      // const supersetUrl2 = supersetUrl + `&native_filters=(${filterId}:(\"${userId}\"))`;
+
+      document.getElementById("supersetFrame").src = supersetUrl;
+      setMsg("", "ok");
+    }catch(e){
+      setMsg("Không kết nối được server.", "error");
+    }
+  }
+
+  // 2) Logout
+  document.getElementById("btnLogout").addEventListener("click", async ()=>{
+    try{
+      await fetch("/api/logout", { method:"POST", credentials:"include" });
+    }catch(e){}
+    location.href = "index.html";
+  });
+
+  // 4) Dropdown menu (hover + click)
+  const menuDD = document.getElementById("menuDD");
+  const btnMenu = document.getElementById("btnMenu");
+
+  btnMenu.addEventListener("click", (e)=>{
+    e.stopPropagation();
+    menuDD.classList.toggle("open");
+  });
+
+  document.addEventListener("click", ()=>{
+    menuDD.classList.remove("open");
+  });
+
+  document.querySelectorAll("#menuPanel a").forEach(a=>{
+    a.addEventListener("click", ()=> menuDD.classList.remove("open"));
+  });
+
+  loadMe();
+</script>
+
+</body>
+</html>

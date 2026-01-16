@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Smart Learning Systems</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+
+  <!-- TOP NAV -->
+  <header class="topnav">
+    <div class="topnav__left">
+      <button class="icon-btn" id="btnMenu" aria-label="Menu">
+        <!-- simple hamburger -->
+        <span class="hamburger"></span>
+      </button>
+      <div class="brand">
+        <span class="brand__logo">Smart Learning Systems</span>
+      </div>
+    </div>
+
+    <div class="topnav__right">
+      <button class="btn btn-outline" id="btnGotoAuth">Đăng nhập/Đăng ký</button>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero__bg"></div>
+    <div class="hero__content">
+      <h1>HỆ THỐNG ĐÀO TẠO<br/>SINH VIÊN THÔNG MINH</h1>
+      <p>
+        Nền tảng học tập thông minh – Quản lý và theo dõi tiến độ học tập<br/>
+        mọi lúc, mọi nơi.
+      </p>
+    </div>
+  </section>
+
+  <!-- AUTH CARDS -->
+  <main class="container" id="authSection">
+    <div class="auth-grid">
+      <!-- LOGIN CARD -->
+      <section class="card">
+        <h2>Đăng nhập</h2>
+        <div class="pill-row">
+          <button class="pill active" data-action="login" data-role="teacher">Giảng viên</button>
+          <button class="pill" data-action="login" data-role="student">Sinh viên</button>
+        </div>
+
+        <div class="card__hint">
+          Chọn vai trò để chuyển tới trang đăng nhập.
+        </div>
+      </section>
+
+      <!-- REGISTER CARD -->
+      <section class="card">
+        <h2>Đăng ký</h2>
+        <div class="pill-row">
+          <!-- theo ảnh: chỉ thấy Sinh viên; bạn muốn thêm GV thì mở comment dưới -->
+          <button class="pill active" data-action="register" data-role="student">Sinh viên</button>
+          <!-- <button class="pill" data-action="register" data-role="teacher">Giảng viên</button> -->
+        </div>
+
+        <div class="card__hint">
+          Chọn vai trò để chuyển tới trang đăng ký.
+        </div>
+      </section>
+    </div>
+  </main>
+  <script>
+  function goAuth(action, role){
+    if(action === "login"){
+      if(role === "student") window.location.href = "student-login.html";
+      if(role === "teacher") window.location.href = "teacher-login.html";
+    }
+
+    if(action === "register" && role === "student"){
+      window.location.href = "student-register.html";
+    }
+  }
+
+  // Click trực tiếp vào pill
+  document.querySelectorAll(".pill").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const action = btn.dataset.action; // login | register
+      const role = btn.dataset.role;     // student | teacher
+      goAuth(action, role);
+    });
+  });
+
+  document.getElementById("btnGotoAuth").addEventListener("click", ()=>{
+    document.getElementById("authSection")
+      .scrollIntoView({behavior:"smooth", block:"start"});
+  });
+
+  document.getElementById("btnMenu").addEventListener("click", ()=>{
+    alert("Menu (demo)");
+  });
+  </script>
+</body>
+</html>

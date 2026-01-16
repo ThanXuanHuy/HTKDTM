@@ -1,0 +1,26 @@
+[
+  {
+    "id": "cse3",
+    "name": "Cấu trúc dữ liệu & giải thuật",
+    "desc": "Tập trung vào việc hiểu và áp dụng các cách tổ chức dữ liệu (Mảng, Danh sách liên kết, Cây, Đồ thị)",
+    "level": "intermediate"
+  },
+  {
+    "id": "cse2",
+    "name": "Web cơ bản",
+    "desc": "Làm quen HTML, CSS, JavaScript để tạo website",
+    "level": "beginner"
+  },
+  {
+    "id": "cse1",
+    "name": "Lập tình cơ bản",
+    "desc": "Học cú pháp và tư duy lập trình nền tảng",
+    "level": "beginner"
+  },
+  {
+    "id": "cse31",
+    "name": "Lập trình nâng cao",
+    "desc": "Thành thạo ngôn ngữ C++",
+    "level": "basic"
+  }
+]

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Quản lý sinh viên</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+
+  <style>
+    .container{max-width:1100px;margin:0 auto;padding:24px;}
+    .muted{color:#64748b;}
+
+    /* toolbar */
+    .tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0;}
+    .search{
+      flex:1;min-width:260px;
+      display:flex;align-items:center;gap:8px;
+      border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;background:#fff;
+    }
+    .search input{border:none;outline:none;width:100%;font-size:14px;background:transparent;}
+    .select{border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;background:#fff;outline:none;min-width:180px;}
+
+    /* add form */
+    .panel{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:14px;margin-top:10px;}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+    .row .full{grid-column:1/-1;}
+    label{display:block;font-weight:600;margin-bottom:6px;}
+    input{width:100%;padding:10px 12px;border:1px solid #e5e7eb;border-radius:12px;}
+
+    /* cards */
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px;}
+    @media (max-width: 1000px){.grid{grid-template-columns:repeat(2,1fr);}}
+    @media (max-width: 650px){.grid{grid-template-columns:1fr;}}
+
+    .card{
+      background:#eef6ff;
+      border:1px solid #bcd8ff;
+      border-radius:16px;
+      padding:14px;
+    }
+    .card .name{font-size:18px;font-weight:800;margin-top:6px;}
+    .card .line{margin-top:6px;font-size:14px;}
+    .btn-wide{width:100%;border-radius:12px;padding:10px 12px;margin-top:12px;}
+  </style>
+</head>
+
+<body>
+
+<!-- TOP BAR -->
+<header class="topnav">
+  <div class="topnav__left">
+    <div class="menu-dd">
+      <button class="icon-btn"><span class="hamburger"></span></button>
+      <div class="menu-dd__panel">
+        <a class="menu-item" href="home-teacher.html">Trang chủ</a>
+        <a class="menu-item" href="teacher-topics.html">Quản lý chủ đề</a>
+        <a class="menu-item" href="teacher-statistics.html">Thống kê</a>
+      </div>
+    </div>
+    <span class="brand__logo">Smart Learning Systems</span>
+  </div>
+
+  <div class="topnav__right">
+    <span class="user-chip" id="userChip">...</span>
+    <button class="btn btn-outline" id="btnLogout">Đăng xuất</button>
+  </div>
+</header>
+
+<main class="container">
+  <h1>Quản lý sinh viên</h1>
+  <div class="muted">Danh sách sinh viên dạng card</div>
+
+  <!-- TOOLBAR -->
+  <div class="tools">
+    <div class="search">
+      🔍 <input id="q" placeholder="Tìm kiếm sinh viên..." />
+    </div>
+  </div>
+
+  <!-- ADD STUDENT -->
+  <div class="panel">
+    <h3>➕ Thêm sinh viên</h3>
+    <div class="row">
+      <div>
+        <label>Họ tên</label>
+        <input id="stName" />
+      </div>
+      <div>
+        <label>Email</label>
+        <input id="stEmail" />
+      </div>
+      <div class="full">
+        <label>Mật khẩu</label>
+        <input id="stPass" />
+      </div>
+    </div>
+    <button class="btn btn-primary" id="btnAdd">Thêm sinh viên</button>
+  </div>
+
+  <!-- CARD GRID -->
+  <div class="grid" id="grid"></div>
+</main>
+
+<script>
+const grid = document.getElementById("grid");
+const qEl = document.getElementById("q");
+
+const stName = document.getElementById("stName");
+const stEmail = document.getElementById("stEmail");
+const stPass = document.getElementById("stPass");
+
+let ALL = [];
+
+function esc(s){
+  return String(s||"")
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;");
+}
+
+async function loadMe(){
+  const r = await fetch("/api/me",{credentials:"include"});
+  const d = await r.json();
+  if(!d.ok || d.user.role!=="teacher") location.href="teacher-login.html";
+  document.getElementById("userChip").textContent = d.user.name;
+}
+
+async function loadStudents(){
+  const r = await fetch("/api/students",{credentials:"include"});
+  const d = await r.json();
+  ALL = d.students || [];
+  render();
+}
+
+function render(){
+  const q = qEl.value.toLowerCase();
+  const rows = ALL.filter(s =>
+    !q ||
+    s.id.toLowerCase().includes(q) ||
+    s.name.toLowerCase().includes(q) ||
+    s.email.toLowerCase().includes(q)
+  );
+
+  grid.innerHTML = rows.map(s=>`
+    <div class="card">
+      <div class="muted">Mã sinh viên: <b>${esc(s.id)}</b></div>
+      <div class="name">${esc(s.name)}</div>
+      <div class="line">Email: <b>${esc(s.email)}</b></div>
+      <button class="btn btn-outline btn-wide"
+        onclick="viewDetail('${s.id}')">
+        Xem chi tiết
+      </button>
+    </div>
+  `).join("");
+}
+function viewDetail(studentId){
+  window.location.href = `teacher-student-detail.html?id=${studentId}`;
+}
+async function addStudent(){
+  const payload = {
+    name: stName.value,
+    email: stEmail.value,
+    pass: stPass.value
+  };
+  if(!payload.name || !payload.email || !payload.pass) return alert("Nhập đủ thông tin");
+
+  const r = await fetch("/api/register-student",{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  credentials:"include",
+  body:JSON.stringify(payload)
+});
+
+const d = await r.json();
+if(!d.ok){
+  alert(d.msg || "Thêm sinh viên thất bại");
+  return;
+}
+
+alert("Thêm sinh viên thành công: " + d.studentId);
+
+  stName.value = stEmail.value = stPass.value = "";
+  loadStudents();
+}
+
+document.getElementById("btnAdd").onclick = addStudent;
+qEl.oninput = render;
+document.getElementById("btnLogout").addEventListener("click", async ()=>{
+    try{ await fetch("/api/logout", { method:"POST", credentials:"include" }); }catch(e){}
+    location.href = "index.html";
+  });
+(async ()=>{
+  await loadMe();
+  loadStudents();
+})();
+</script>
+
+</body>
+</html>

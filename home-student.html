@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Home - Sinh viên</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <header class="topnav">
+    <div class="topnav__left">
+      <div class="menu-dd" id="menuDD">
+      <button class="icon-btn" id="btnMenu" aria-label="Menu">
+        <span class="hamburger"></span>
+      </button>
+
+      <div class="menu-dd__panel" id="menuPanel">
+        <a class="menu-item" href="student-profile.html">Thông tin cá nhân</a>
+        <a class="menu-item" href="student-analytics.html">Phân tích học tập</a>
+        <a class="menu-item" href="student-topics.html">Chủ đề học tập</a>
+        <a class="menu-item" href="student-ability-test.html">Kiểm tra năng lực</a>
+      </div>
+    </div>
+      <div class="brand">
+        <span class="brand__logo">Smart Learning Systems</span>
+      </div>
+    </div>
+
+    <div class="topnav__right">
+      <span class="user-chip" id="userChip">...</span>
+      <button class="btn btn-outline" id="btnLogout">Đăng xuất</button>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero hero--home">
+    <div class="hero__bg"></div>
+    <div class="hero__content hero__content--home">
+      <h1>HỆ THỐNG ĐÀO TẠO<br/>SINH VIÊN THÔNG MINH</h1>
+      <p>
+        Nền tảng học tập thông minh – Quản lý và theo dõi tiến độ học tập<br/>
+        mọi lúc, mọi nơi.
+      </p>
+      <button class="btn hero-cta" id="btnNext">Làm gì tiếp theo?</button>
+
+      <!-- Gợi ý AI hiển thị tại đây (đúng vị trí bạn muốn) -->
+      <div class="ai-suggest" id="aiSuggest">
+        🔮 Nhấn “Làm gì tiếp theo?” để nhận gợi ý hoạt động phù hợp.
+      </div>
+    </div>
+  </section>
+
+  <!-- MENU -->
+  <main class="container home-wrap">
+    <h2 class="menu-title">Menu</h2>
+
+    <div class="menu-tabs">
+      <a class="menu-tab " href="student-profile.html">Thông tin cá nhân</a>
+      <a class="menu-tab" href="student-analytics.html">Phân tích học tập</a>
+      <a class="menu-tab" href="student-topics.html">Chủ đề học tập</a>
+      <a class="menu-tab" href="student-ability-test.html">Kiểm tra năng lực</a>
+    </div>
+  </main>
+
+  <script>
+  const userChip = document.getElementById("userChip");
+  const aiSuggest = document.getElementById("aiSuggest");
+
+  function showSuggest(html){
+    aiSuggest.style.display = "block";
+    aiSuggest.innerHTML = html;
+  }
+
+  // 1) Check login + lấy user từ API
+  async function loadMe(){
+    try{
+      const res = await fetch("/api/me", { credentials: "include" });
+      const data = await res.json();
+
+      if(!data.ok){
+        location.href = "student-login.html";
+        return;
+      }
+      if(data.user.role !== "student"){
+        location.href = "teacher.html";
+        return;
+      }
+
+      userChip.textContent = data.user.name || data.user.email;
+      setMsg("", "ok");
+    }catch(e){
+      setMsg("Không kết nối được server.", "error");
+    }
+  }
+
+  // 2) Logout
+  document.getElementById("btnLogout").addEventListener("click", async ()=>{
+    try{
+      await fetch("/api/logout", { method:"POST", credentials:"include" });
+    }catch(e){}
+    location.href = "index.html";
+  });
+
+  // 3) AI "Làm gì tiếp theo?"
+  document.getElementById("btnNext").addEventListener("click", async ()=>{
+  try{
+    showSuggest("⏳ Hệ thống đang phân tích hoạt động tiếp theo...");
+
+    const res = await fetch("/api/ai/next-step", { credentials: "include" });
+    const data = await res.json();
+
+    if(!data.ok){
+      showSuggest("❌ Không thể đưa ra gợi ý.");
+      return;
+    }
+
+    const s = data.suggestion;
+
+    // Hiển thị đúng kiểu như hình bạn gửi
+    showSuggest(`
+      🔮 <b>Hoạt động tiếp theo:</b> ${s.title}<br>
+      👉 <b>Lý do:</b> ${s.reason}
+    `);
+
+    // Scroll nhẹ tới đúng chỗ hiển thị (nếu cần)
+    aiSuggest.scrollIntoView({ behavior: "smooth", block: "center" });
+
+  }catch(err){
+    console.error(err);
+    showSuggest("❌ Không kết nối được server.");
+  }
+  });
+
+  // 4) Dropdown menu (hover + click)
+  const menuDD = document.getElementById("menuDD");
+  const btnMenu = document.getElementById("btnMenu");
+
+  btnMenu.addEventListener("click", (e)=>{
+    e.stopPropagation();
+    menuDD.classList.toggle("open");
+  });
+
+  document.addEventListener("click", ()=>{
+    menuDD.classList.remove("open");
+  });
+
+  document.querySelectorAll("#menuPanel a").forEach(a=>{
+    a.addEventListener("click", ()=> menuDD.classList.remove("open"));
+  });
+
+  loadMe();
+</script>
+
+</body>
+</html>

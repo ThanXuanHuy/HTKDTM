@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Đăng nhập Giáo viên</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+
+  <!-- TOP NAV -->
+  <header class="topnav">
+    <div class="topnav__left">
+      <button class="icon-btn" onclick="history.back()" aria-label="Back">
+        <span class="hamburger" style="transform:rotate(90deg)"></span>
+      </button>
+      <div class="brand">
+        <span class="brand__logo">Smart Learning Systems</span>
+      </div>
+    </div>
+
+    <div class="topnav__right">
+      <a class="btn btn-outline" href="index.html">Trang chủ</a>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero hero--mini">
+    <div class="hero__bg"></div>
+    <div class="hero__content">
+      <h1>ĐĂNG NHẬP GIÁO VIÊN</h1>
+      <p>Quản lý môn học và bài kiểm tra</p>
+    </div>
+  </section>
+
+  <main class="container">
+    <section class="auth-wrap auth-center">
+      <div class="auth-card">
+        <div class="auth-head">
+          <div>
+            <div class="auth-title">Đăng nhập Giáo viên</div>
+          </div>
+        </div>
+
+        <form id="loginForm" class="auth-form">
+          <div class="field">
+            <label class="label">Email</label>
+            <input
+              class="input input-lg"
+              name="email"
+              type="email"
+              placeholder="VD: gv@gmail.com"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label class="label">Mật khẩu</label>
+            <div class="pw-wrap">
+              <input
+                class="input input-lg"
+                name="pass"
+                type="password"
+                placeholder="Nhập mật khẩu"
+                required
+              />
+              <button type="button" class="pw-toggle" id="togglePw">Hiện</button>
+            </div>
+          </div>
+
+          <button class="btn btn-primary btn-lg w-100" type="submit">
+            Đăng nhập
+          </button>
+
+          <div id="msg" class="msg"></div>
+
+          <div class="auth-foot">
+            Dành cho giảng viên của hệ thống
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+  <script>
+  const form = document.getElementById("loginForm");
+  const msg = document.getElementById("msg");
+  const togglePw = document.getElementById("togglePw");
+
+  function setMsg(text, type="info"){
+    msg.textContent = text;
+    msg.className = "msg " + (type==="ok" ? "ok" : type==="error" ? "error" : "");
+  }
+
+  togglePw.addEventListener("click", ()=>{
+    const input = form.pass;
+    const isPw = input.type === "password";
+    input.type = isPw ? "text" : "password";
+    togglePw.textContent = isPw ? "Ẩn" : "Hiện";
+  });
+
+  form.addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    const email = form.email.value.trim();
+    const pass = form.pass.value.trim();
+
+    try{
+      setMsg("Đang đăng nhập...", "info");
+
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include", // ✅ gửi/nhận cookie session
+        body: JSON.stringify({ role: "teacher", email, pass })
+      });
+
+      const data = await res.json();
+
+      if(!data.ok){
+        setMsg(data.msg || "Sai email hoặc mật khẩu", "error");
+        return;
+      }
+
+      // ✅ KHÔNG lưu localStorage session nữa (server giữ session)
+      setMsg("Đăng nhập thành công! Đang chuyển trang...", "ok");
+      setTimeout(()=> location.href = "home-teacher.html", 700);
+
+    }catch(err){
+      setMsg("Không kết nối được server", "error");
+      console.error(err);
+    }
+  });
+</script>
+</body>
+</html>

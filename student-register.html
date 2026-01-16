@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Đăng ký Sinh viên</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+
+  <!-- TOP NAV -->
+  <header class="topnav">
+    <div class="topnav__left">
+      <button class="icon-btn" onclick="history.back()" aria-label="Back">
+        <span class="hamburger" style="transform:rotate(90deg)"></span>
+      </button>
+      <div class="brand">
+        <span class="brand__logo">Smart Learning Systems</span>
+      </div>
+    </div>
+
+    <div class="topnav__right">
+      <a class="btn btn-outline" href="index.html">Trang chủ</a>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero hero--mini">
+    <div class="hero__bg"></div>
+    <div class="hero__content">
+      <h1>ĐĂNG KÝ SINH VIÊN</h1>
+      <p>Tạo tài khoản để bắt đầu học tập</p>
+    </div>
+  </section>
+
+  <main class="container">
+    <section class="auth-wrap auth-center">
+      <div class="auth-card">
+        <div class="auth-head">
+          <div>
+            <div class="auth-title">Tạo tài khoản</div>
+          </div>
+        </div>
+
+        <form id="regForm" class="auth-form">
+          <div class="field">
+            <label class="label">Họ và tên</label>
+            <input class="input input-lg" name="name" placeholder="VD: Nguyễn Văn A" required />
+          </div>
+
+          <div class="field">
+            <label class="label">Email</label>
+            <input class="input input-lg" name="email" type="email" placeholder="VD: sv@gmail.com" required />
+          </div>
+
+          <div class="field">
+            <label class="label">Mật khẩu</label>
+            <div class="pw-wrap">
+              <input class="input input-lg" name="pass" type="password" placeholder="Tối thiểu 6 ký tự" required />
+              <button type="button" class="pw-toggle" id="togglePw">Hiện</button>
+            </div>
+          </div>
+
+          <button class="btn btn-primary btn-lg w-100" type="submit">Đăng ký</button>
+
+          <div id="msg" class="msg"></div>
+
+          <div class="auth-foot">
+            Đã có tài khoản?
+            <a class="link" href="student-login.html">Đăng nhập</a>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- dùng app.js (bản tối giản cũng được) -->
+  <script>
+  const form = document.getElementById("regForm");
+  const msg = document.getElementById("msg");
+  const togglePw = document.getElementById("togglePw");
+
+  function setMsg(text, type="info"){
+    msg.textContent = text;
+    msg.className = "msg " + (type === "ok" ? "ok" : type === "error" ? "error" : "");
+  }
+
+  togglePw.addEventListener("click", ()=>{
+    const input = form.pass;
+    const isPw = input.type === "password";
+    input.type = isPw ? "text" : "password";
+    togglePw.textContent = isPw ? "Ẩn" : "Hiện";
+  });
+
+  form.addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    const name = form.name.value.trim();
+    const email = form.email.value.trim();
+    const pass = form.pass.value.trim();
+
+    if(pass.length < 6){
+      setMsg("Mật khẩu phải tối thiểu 6 ký tự.", "error");
+      return;
+    }
+
+    try{
+      setMsg("Đang đăng ký...", "info");
+
+      const res = await fetch("/api/register-student", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        credentials: "include",              // ✅ thêm nếu bạn dùng session-cookie
+        body: JSON.stringify({ name, email, pass })
+      });
+
+      const data = await res.json();
+
+      if(!data.ok){
+        setMsg(data.msg || "Đăng ký thất bại", "error");
+        return;
+      }
+
+      setMsg("Đăng ký thành công! Chuyển sang đăng nhập...", "ok");
+      setTimeout(()=> location.href = "student-login.html", 900);
+
+    }catch(err){
+      setMsg("Không kết nối được server. Hãy chạy server rồi thử lại.", "error");
+      console.error(err);
+    }
+  }); 
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Home - Giáo viên</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topnav">
+  <div class="topnav__left">
+    <div class="menu-dd" id="menuDD">
+        <button class="icon-btn" id="btnMenu" aria-label="Menu">
+        <span class="hamburger"></span>
+        </button>
+
+        <div class="menu-dd__panel">
+        <a class="menu-item" href="teacher-students.html">Quản lý sinh viên</a>
+        <a class="menu-item" href="teacher-topics.html">Quản lý chủ đề</a>
+        <a class="menu-item" href="teacher-statistics.html">Thống kê</a>
+        </div>
+    </div>
+
+  <span class="brand__logo">Smart Learning Systems</span>
+    </div>
+
+
+  <div class="topnav__right">
+    <span class="user-chip" id="userChip">...</span>
+    <button class="btn btn-outline" id="btnLogout">Đăng xuất</button>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero hero--home">
+  <div class="hero__bg"></div>
+  <div class="hero__content hero__content--home">
+    <h1>HỆ THỐNG ĐÀO TẠO<br/>SINH VIÊN THÔNG MINH</h1>
+    <p>
+      Quản lý lớp học, theo dõi tiến độ và đánh giá sinh viên<br/>
+      một cách hiệu quả.
+    </p>
+  </div>
+</section>
+
+<!-- MENU -->
+<main class="container home-wrap">
+  <h2 class="menu-title">Menu Giáo viên</h2>
+
+  <div class="menu-tabs">
+    <a class="menu-tab" href="teacher-students.html">Quản lý sinh viên</a>
+    <a class="menu-tab" href="teacher-topics.html">Quản lý chủ đề</a>
+    <a class="menu-tab" href="teacher-statistics.html">Thống kê</a>
+  </div>
+</main>
+
+<script>
+const userChip = document.getElementById("userChip");
+
+// 1) Check login + role teacher
+async function loadMe(){
+  const res = await fetch("/api/me", { credentials: "include" });
+  const data = await res.json();
+
+  if(!data.ok){
+    location.href = "teacher-login.html";
+    return;
+  }
+
+  if(data.user.role !== "teacher"){
+    location.href = "home-student.html";
+    return;
+  }
+
+  userChip.textContent = data.user.name || data.user.email;
+}
+
+// 2) Logout
+document.getElementById("btnLogout").addEventListener("click", async ()=>{
+  await fetch("/api/logout", { method:"POST", credentials:"include" });
+  location.href = "index.html";
+});
+
+loadMe();
+</script>
+
+</body>
+</html>

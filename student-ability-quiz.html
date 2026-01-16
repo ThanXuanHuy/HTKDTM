@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Làm bài kiểm tra năng lực</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <style>
+    .review-head{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:12px; margin-top:12px;
+    }
+    .review-score{
+      padding:10px 12px; border:1px solid #e5e7eb; border-radius:12px;
+      background:#fff;
+    }
+    .review-item{
+      margin-top:12px; padding:12px;
+      border:1px solid #e5e7eb; border-radius:14px; background:#fff;
+    }
+    .review-q{
+      font-weight:700; margin-bottom:10px;
+    }
+
+    .opt-review{
+      display:flex; gap:10px; align-items:flex-start;
+      padding:10px; border:1px solid #e5e7eb; border-radius:12px;
+      margin:8px 0;
+    }
+    .opt-review__tag{
+      min-width:28px; height:28px; border-radius:8px;
+      display:flex; align-items:center; justify-content:center;
+      border:1px solid #e5e7eb;
+      font-weight:700;
+    }
+    .opt-review__text{ flex:1; }
+
+    .is-correct{
+      border-color:#16a34a; background:#f0fdf4;
+    }
+    .is-correct .opt-review__tag{ border-color:#16a34a; }
+
+    .is-wrong{
+      border-color:#ef4444; background:#fef2f2;
+    }
+    .is-wrong .opt-review__tag{ border-color:#ef4444; }
+
+    .is-right-answer{
+      outline:2px solid #16a34a;
+      outline-offset:1px;
+    }
+
+    .review-actions{
+      display:flex; gap:10px; flex-wrap:wrap;
+      margin:14px 0 6px;
+    }
+  </style>
+
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <header class="topnav">
+    <div class="topnav__left">
+      <div class="brand">
+        <span class="brand__logo">Smart Learning Systems</span>
+      </div>
+    </div>
+
+    <div class="topnav__right">
+      <span class="user-chip" id="userChip">...</span>
+      <button class="btn btn-outline" id="btnLogout">Đăng xuất</button>
+    </div>
+  </header>
+
+  <main class="quiz-page">
+    <section class="quiz-card">
+      <div class="quiz-head">
+        <div>
+          <div class="quiz-title">📝 Kiểm tra năng lực</div>
+          <div class="quiz-sub" id="quizSub">Đang tải câu hỏi...</div>
+        </div>
+
+        <div class="quiz-meta">
+          <span class="pill-mini" id="pillTrack">Track: -</span>
+          <span class="pill-mini" id="pillLevel">Level: -</span>
+        </div>
+      </div>
+
+      <div class="msg" id="msg"></div>
+
+      <div class="quiz-body" id="quizBody" style="display:none;">
+        <div class="quiz-progress">
+          <div class="quiz-progress__bar" id="bar"></div>
+        </div>
+
+        <div class="quiz-q">
+          <div class="quiz-q__index" id="qIndex">Câu 1/10</div>
+          <div class="quiz-q__text" id="qText">...</div>
+        </div>
+
+        <div class="quiz-opts" id="opts"></div>
+
+        <div class="quiz-actions">
+          <button class="btn btn-outline" id="btnPrev">← Trước</button>
+          <button class="btn btn-outline" id="btnNext">Tiếp →</button>
+          <button class="btn btn-primary" id="btnSubmit">Nộp bài</button>
+        </div>
+      </div>
+
+      <!-- ✅ Review sau khi nộp (đặt NGOÀI quizBody) -->
+      <div class="quiz-review" id="reviewBox" style="display:none;"></div>
+    </section>
+  </main>
+
+  <script>
+    const userChip = document.getElementById("userChip");
+    const msg = document.getElementById("msg");
+    const quizBody = document.getElementById("quizBody");
+    const quizSub = document.getElementById("quizSub");
+    const reviewBox = document.getElementById("reviewBox");
+
+    const pillTrack = document.getElementById("pillTrack");
+    const pillLevel = document.getElementById("pillLevel");
+
+    const bar = document.getElementById("bar");
+    const qIndex = document.getElementById("qIndex");
+    const qText  = document.getElementById("qText");
+    const opts   = document.getElementById("opts");
+
+    const btnPrev = document.getElementById("btnPrev");
+    const btnNext = document.getElementById("btnNext");
+    const btnSubmit = document.getElementById("btnSubmit");
+
+    function setMsg(text, type="info"){
+      msg.textContent = text || "";
+      msg.className = "msg " + (type==="ok" ? "ok" : type==="error" ? "error" : "");
+    }
+
+    function getParam(name){
+      const u = new URL(location.href);
+      return u.searchParams.get(name) || "";
+    }
+
+    let track = getParam("track") || "se";
+    let level = getParam("level") || "beginner";
+
+    pillTrack.textContent = "Track: " + track;
+    pillLevel.textContent = "Level: " + level;
+
+    let questions = [];           // {id, text, options:[], answerIndex}
+    let answers = {};             // { [questionId]: selectedIndex }
+    let current = 0;
+
+    async function loadMe(){
+      try{
+        const res = await fetch("/api/me", { credentials:"include" });
+        const data = await res.json();
+        if(!data.ok){
+          location.href = "student-login.html";
+          return;
+        }
+        if(data.user.role !== "student"){
+          location.href = "home-teacher.html";
+          return;
+        }
+        userChip.textContent = data.user.name || data.user.email;
+      }catch(e){
+        setMsg("Không kết nối được server.", "error");
+      }
+    }
+
+    document.getElementById("btnLogout").addEventListener("click", async ()=>{
+      try{ await fetch("/api/logout", { method:"POST", credentials:"include" }); }catch(e){}
+      location.href = "index.html";
+    });
+
+    function render(){
+      const total = questions.length;
+      const q = questions[current];
+
+      qIndex.textContent = `Câu ${current+1}/${total}`;
+      qText.textContent = q.text;
+
+      // progress bar
+      const pct = Math.round(((current+1) / total) * 100);
+      bar.style.width = pct + "%";
+
+      // options
+      const picked = answers[q.id];
+      opts.innerHTML = q.options.map((op, idx) => {
+        const checked = picked === idx ? "checked" : "";
+        return `
+          <label class="opt">
+            <input type="radio" name="opt" value="${idx}" ${checked} />
+            <span class="opt__text">${op}</span>
+          </label>
+        `;
+      }).join("");
+
+      btnPrev.disabled = current === 0;
+      btnNext.disabled = current === total-1;
+
+      // nộp chỉ bật khi đã trả lời đủ 10 câu
+      const answeredCount = Object.keys(answers).length;
+      btnSubmit.disabled = answeredCount < total;
+      quizSub.textContent = `Đã trả lời: ${answeredCount}/${total} (mỗi câu đúng = 1 điểm)`;
+    }
+    function idxToLetter(i){
+      return ["A","B","C","D"][i] || "?";
+    }
+
+    function renderReview(data){
+      // data: {score,total,percent,review}
+      const mapQ = new Map(questions.map(q => [q.id, q]));
+
+      reviewBox.style.display = "block";
+      reviewBox.innerHTML = `
+        <div class="review-head">
+          <div>
+            <div class="quiz-title">📌 Kết quả & Xem lại đáp án</div>
+            <div class="quiz-sub">Bạn có thể xem đúng/sai từng câu bên dưới.</div>
+          </div>
+          <div class="review-score">
+            <b>Điểm:</b> ${data.score}/${data.total} (${data.percent}%)
+          </div>
+        </div>
+
+        ${data.review.map((r, i) => {
+          const q = mapQ.get(r.id);
+          const chosen = r.chosenIndex;
+          const correct = r.correctIndex;
+
+          const optionsHtml = q.options.map((op, idx) => {
+            const isPicked = chosen === idx;
+            const isRight = correct === idx;
+
+            let cls = "opt-review";
+            if(isPicked && r.isCorrect) cls += " is-correct";
+            if(isPicked && !r.isCorrect) cls += " is-wrong";
+            if(isRight) cls += " is-right-answer";
+
+            return `
+              <div class="${cls}">
+                <div class="opt-review__tag">${idxToLetter(idx)}</div>
+                <div class="opt-review__text">${op}</div>
+                <div>
+                  ${isPicked ? "<b>(Bạn chọn)</b>" : ""}
+                  ${isRight ? "✅" : ""}
+                </div>
+              </div>
+            `;
+          }).join("");
+
+          const summary = r.isCorrect
+            ? `🎉 Đúng`
+            : `❌ Sai (Bạn chọn: <b>${chosen === null ? "Chưa chọn" : idxToLetter(chosen)}</b> — Đúng: <b>${idxToLetter(correct)}</b>)`;
+
+          return `
+            <div class="review-item">
+              <div class="review-q">Câu ${i+1}: ${q.text}</div>
+              <div>${summary}</div>
+              <div style="margin-top:10px;">${optionsHtml}</div>
+            </div>
+          `;
+        }).join("")}
+
+        <div class="review-actions">
+          <a class="btn btn-primary" href="student-ability-test.html">Làm bài khác</a>
+          <a class="btn btn-outline" href="home-student.html">Về trang chủ</a>
+        </div>
+      `;
+    }
+
+    opts.addEventListener("change", (e)=>{
+      const q = questions[current];
+      const val = Number(e.target.value);
+      answers[q.id] = val;
+      render();
+    });
+
+    btnPrev.addEventListener("click", ()=>{
+      if(current>0){ current--; render(); }
+    });
+
+    btnNext.addEventListener("click", ()=>{
+      if(current < questions.length-1){ current++; render(); }
+    });
+
+    async function submit(){
+      try{
+        setMsg("Đang nộp bài...", "info");
+
+        // gửi dạng {questionId: selectedIndex}
+        const res = await fetch("/api/ability/submit", {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          credentials:"include",
+          body: JSON.stringify({ track, level, answers })
+        });
+
+        const data = await res.json();
+        if(!data.ok){
+          setMsg(data.msg || "Nộp bài thất bại.", "error");
+          return;
+        }
+
+        // data: {score, total}
+        setMsg(`✅ Hoàn thành! Bạn đúng ${data.score}/${data.total} câu (Điểm: ${data.score} / 10).`, "ok");
+
+        // Ẩn phần làm bài để không đổi đáp án sau khi nộp
+        quizBody.style.display = "none";
+
+        // Hiện phần xem lại + tô màu
+        renderReview(data);
+        reviewBox.scrollIntoView({ behavior:"smooth", block:"start" });
+
+      }catch(err){
+        console.error(err);
+        setMsg("Không kết nối được server.", "error");
+      }
+    }
+
+    btnSubmit.addEventListener("click", ()=>{
+      if(btnSubmit.disabled) return;
+      if(confirm("Nộp bài và lưu kết quả?")) submit();
+    });
+
+    async function loadQuestions(){
+      try{
+        setMsg("", "info");
+        quizSub.textContent = "Đang tải câu hỏi...";
+
+        const res = await fetch(`/api/ability/questions?track=${encodeURIComponent(track)}&level=${encodeURIComponent(level)}`, {
+          credentials:"include"
+        });
+        const data = await res.json();
+
+        if(!data.ok){
+          setMsg(data.msg || "Không lấy được câu hỏi.", "error");
+          return;
+        }
+
+        questions = data.questions; // 10 câu
+        answers = {};
+        current = 0;
+
+        quizBody.style.display = "block";
+        render();
+
+      }catch(err){
+        console.error(err);
+        setMsg("Không kết nối được server.", "error");
+      }
+    }
+
+    loadMe();
+    loadQuestions();
+  </script>
+</body>
+</html>

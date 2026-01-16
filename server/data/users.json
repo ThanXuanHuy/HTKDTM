@@ -1,0 +1,44 @@
+[
+  {
+    "id": "GV1",
+    "name": "Đỗ Oanh Cường",
+    "email": "deptrainhat200406@gmail.com",
+    "pass": "abc123",
+    "role": "teacher"
+  },
+  {
+    "id": "MSV001",
+    "name": "Thân Xuân Huy",
+    "email": "huykoisd02@gmail.com",
+    "pass": "123456",
+    "role": "student"
+  },
+  {
+    "id": "MSV002",
+    "name": "Hồ Bá Vũ Tùng",
+    "email": "tung412311@gmail.com",
+    "pass": "123456",
+    "role": "student"
+  },
+  {
+    "id": "MSV003",
+    "name": "Nguyễn Khắc Minh Hiếu",
+    "email": "nguyenkhacminhhieu267@gmail.com",
+    "pass": "123456",
+    "role": "student"
+  },
+  {
+    "id": "MSV005",
+    "name": "Nguyễn Trung Tuấn",
+    "email": "trungtuan2k4@gmail.com",
+    "pass": "123456",
+    "role": "student"
+  },
+  {
+    "id": "MSV006",
+    "name": "Đào Công Minh Vũ",
+    "email": "ZZZminhvu@gmail.com",
+    "pass": "123456",
+    "role": "student"
+  }
+]
